@@ -18317,6 +18317,11 @@ ${supersedesNote ? `<p style="font-size:14px;color:#555;line-height:1.6;margin:0
                     timelyImportData = [];
                     timelyAllAppointments = []; // Reset tracking array
                     timelyTypeFixes = [];
+
+                    // Count the appointment rows we actually read, so we can tell
+                    // "the file had nothing in it" apart from "the file was fine and
+                    // everything in it is already in the app".
+                    let apptRowsRead = 0;
                     
                     // Track clients we're adding in this batch (by email)
                     const batchClients = {}; // email -> index in timelyImportData
@@ -18334,6 +18339,8 @@ ${supersedesNote ? `<p style="font-size:14px;color:#555;line-height:1.6;margin:0
                         
                         // Skip total/summary rows
                         if (customer.toLowerCase().indexOf('total') >= 0) continue;
+
+                        apptRowsRead++;
                         
                         // Get email
                         const email = colIdx.email >= 0 && row[colIdx.email] ? String(row[colIdx.email]).trim() : '';
@@ -18554,7 +18561,13 @@ ${supersedesNote ? `<p style="font-size:14px;color:#555;line-height:1.6;margin:0
                     console.log('Parsed records:', timelyImportData.length);
                     
                     if (timelyImportData.length === 0) {
-                        toast('No appointments found in file', 'error');
+                        if (apptRowsRead > 0) {
+                            // The export was read fine — there is simply nothing new in it.
+                            // That is a normal result, not an error.
+                            toast('Already up to date — nothing new to import (' + apptRowsRead + ' appointments checked)', 'success');
+                        } else {
+                            toast('No appointments found in file', 'error');
+                        }
                         return;
                     }
                     
