@@ -20947,7 +20947,7 @@ ${supersedesNote ? `<p style="font-size:14px;color:#555;line-height:1.6;margin:0
         const CLAUSE_ALTERATIONS_SEPARATE = `<p>Alterations are not included in the purchase price. Any alterations are covered by a separate alterations agreement and fee.</p>`;
         const CLAUSE_SHIPPING_V2 = `<p>The Seller arranges shipping of the Goods to Estrelle Bridal. Where a shipping fee is listed above, it covers the cost of shipping the Goods to Estrelle Bridal; any shipping cost above that amount is borne by the Seller.</p>`;
         function clauseDyeLot(h) { return `<${h}>COLOUR</${h}>
-                <p>Colour may vary slightly from the store sample due to dye lot.</p>`; }
+                <p>The colour of the Goods may differ slightly from the store sample, as samples have been tried on and worn over time.</p>`; }
         // Made-to-order only: delivery estimate, alterations note, rush terms.
         function clausesDeliveryV2(v, h, eta, items) {
             return v >= 2 ? clauseDeliveryEstimate(eta) + CLAUSE_ALTERATIONS_SEPARATE + clauseDyeLot(h) + clauseRushFee(h, items) : '';
