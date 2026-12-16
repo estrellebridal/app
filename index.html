@@ -9245,7 +9245,8 @@ body { font-family: 'Georgia', 'Times New Roman', serif; color: #1a1a1a; backgro
                     <tr><th>Item</th><th>Measurement</th><th>Client's Initial</th></tr>
                     ${measRows}
                 </table>
-                ${measurements.notes ? `<p><b>Important measurement notes:</b> ${measurements.notes}</p>` : ''}`;
+                ${measurements.notes ? `<p><b>Important measurement notes:</b> ${measurements.notes}</p>` : ''}
+                ${clauseMeasurementsDeferred({ dueBy: order.MeasurementsDueBy, reason: order.MeasurementsDeferredReason })}`;
             const paymentTermsBlock = isSample ? `
                 <h2>PAYMENT TERMS — SAMPLE SALE</h2>
                 <p>This is a <b>FINAL SALE</b>. The Customer agrees to pay the total purchase price in full at the time of purchase. No deposits or payment plans are available for sample sale items.</p>
@@ -9261,11 +9262,13 @@ body { font-family: 'Georgia', 'Times New Roman', serif; color: #1a1a1a; backgro
                 <p>ALL SAMPLE SALES ARE FINAL. No returns, refunds, exchanges, or cancellations will be accepted under any circumstances. The Customer acknowledges and agrees to this policy.</p>` : `
                 <h2>PAYMENT TERMS</h2>
                 <p>The Customer agrees to make an initial deposit of at least 50% of the total purchase price upon placing the order, which is non-refundable.</p>
-                <p>The Seller will send a balance finalization request to the Buyer by the end of the production, and the Customer agrees to pay the remaining balance in full before shipment.</p>
+                <p>The Seller will send a balance finalization request to the ${contractVersionOf(order) >= 2 ? 'Customer' : 'Buyer'} by the end of the production, and the Customer agrees to pay the remaining balance in full before shipment.</p>
 
                 <h2>DELIVERY AND SHIPPING</h2>
                 <p>The delivery of the goods (hereinafter referred to as the "Delivery") will be at Estrelle Bridal.</p>
                 <p>The shipping method will be decided by the suppliers and Seller will be responsible for the costs of the shipment.</p>
+
+                ${clausesDeliveryV2(contractVersionOf(order), 'h2', order.ArrivalDate, items)}
 
                 <h2>NO REFUNDS OR RETURNS</h2>
                 <p>The Customer acknowledges that the wedding dress is made-to-order or customized to their specifications. Therefore, NO returns or refunds will be accepted after the order has been confirmed and production has started.</p>
@@ -9298,6 +9301,7 @@ body { font-family: 'Georgia', 'Times New Roman', serif; color: #1a1a1a; backgro
                     <tr><td colspan="5" style="text-align:right;font-weight:bold">TOTAL</td><td style="font-weight:bold">${money(total)}</td></tr>
                 </table>
                 ${order.Notes ? `<p><b>Important ordering details:</b> ${order.Notes}</p>` : ''}
+                ${contractVersionOf(order) >= 2 && !(isSample) ? CLAUSE_DYE_LOT : ''}
                 ${measurementsBlock}
                 ${paymentTermsBlock}
 
@@ -9308,8 +9312,8 @@ body { font-family: 'Georgia', 'Times New Roman', serif; color: #1a1a1a; backgro
                 <p>The risk of loss or damage for the goods will be on the Seller until the goods pass upon delivery to the Customer or its designee.</p>
                 <p>The Title of the goods will also remain with the Seller until the goods pass upon delivery to the Customer or its designee.</p>
                 
-                <h2>DELAY OR FAILURE TO PERFORM AND FORCE MAJEURE</h2>
-                <p>Under no circumstances will the Seller be held liable to the Customer for any delay that may occur, non-delivery or an arising fault of this Agreement that may be due to any labour dispute, shortage in transportation, delay or shortage of materials to produce the Goods, fires, accidents, Acts of God, or any other causes outside Seller's control.</p>
+                ${contractVersionOf(order) >= 2 ? clauseForceMajeureMerged('h2') : `<h2>DELAY OR FAILURE TO PERFORM AND FORCE MAJEURE</h2>
+                <p>Under no circumstances will the Seller be held liable to the Customer for any delay that may occur, non-delivery or an arising fault of this Agreement that may be due to any labour dispute, shortage in transportation, delay or shortage of materials to produce the Goods, fires, accidents, Acts of God, or any other causes outside Seller's control.</p>`}
                 
                 <h2>LIMITATION OF LIABILITY</h2>
                 <p>Under no circumstances will the Seller be liable for any indirect, special, consequential, or punitive damages (including lost profits) arising out of or relating to this Agreement or the transactions it contemplates.</p>
@@ -9320,8 +9324,8 @@ body { font-family: 'Georgia', 'Times New Roman', serif; color: #1a1a1a; backgro
                 <h2>ENTIRE AGREEMENT</h2>
                 <p>This Agreement contains the entire agreement and understanding among the Parties hereto with respect to the subject matter hereof, and supersedes all prior agreements, understandings, inducements and conditions, express or implied, oral or written, of any nature whatsoever.</p>
                 
-                <h2>FORCE MAJEURE</h2>
-                <p>The Seller will not be liable for delays in performance or for non-performance due to unforeseen circumstances or causes beyond the Seller's reasonable control.</p>
+                ${contractVersionOf(order) >= 2 ? '' : `<h2>FORCE MAJEURE</h2>
+                <p>The Seller will not be liable for delays in performance or for non-performance due to unforeseen circumstances or causes beyond the Seller's reasonable control.</p>`}
                 
                 <h2>SIGNATURES</h2>
                 <div style="display:flex;gap:40px;margin-top:20px">
@@ -9781,7 +9785,8 @@ body { font-family: 'Georgia', 'Times New Roman', serif; color: #1a1a1a; backgro
                 SubmittedBy: $('newOrderSubmittedBy').value,
                 SubmittedDate: $('newOrderSubmittedDate').value,
                 Customization: $('newOrderCustomization').value,
-                Notes: $('newOrderNotes').value
+                Notes: $('newOrderNotes').value,
+                ContractVersion: CONTRACT_VERSION
             };
             
             try {
@@ -17528,6 +17533,7 @@ The {storeName} Team`
                 CustomerSignature: '', ESignedDate: '', InitialSignature: '', Initials: '', SignatureTimestamp: '',
                 ESignLinkSent: '', DriveLink: '',
                 SignatureVoidedAt: new Date().toISOString(),
+                ContractVersion: CONTRACT_VERSION,
                 VoidedSignedDate: String(rec.ESignedDate || rec.SignatureTimestamp || rec.VoidedSignedDate || '').split('T')[0],
                 VoidedDriveLink: rec.DriveLink || rec.VoidedDriveLink || '',
                 VoidedContracts: JSON.stringify(voidHistory(rec).concat([{
@@ -19521,6 +19527,7 @@ ${supersedesNote ? `<p style="font-size:14px;color:#555;line-height:1.6;margin:0
                 date: $('yDate')?.value || '',
                 po: $('oiPO')?.value || '',
                 arrivalDate: $('oiArrivalDate')?.value || '',
+                measurementsDeferred: currentOrder.measurementsDeferred || null,
                 orderDetails: $('oiDetails')?.value || '',
                 consultant: $('yConsultantSelect')?.value || '',
                 initials: initials,
@@ -19665,6 +19672,7 @@ ${supersedesNote ? `<p style="font-size:14px;color:#555;line-height:1.6;margin:0
                 // Restore PO and arrival date if saved
                 if (draft.po) $('oiPO').value = draft.po;
                 if (draft.arrivalDate) $('oiArrivalDate').value = draft.arrivalDate;
+                if (draft.measurementsDeferred) currentOrder.measurementsDeferred = draft.measurementsDeferred;
                 
                 // Restore order details
                 if (draft.orderDetails) $('oiDetails').value = draft.orderDetails;
@@ -19922,12 +19930,40 @@ ${supersedesNote ? `<p style="font-size:14px;color:#555;line-height:1.6;margin:0
             }
         }));
 
+        function askMeasurementsDeferred() {
+            return new Promise(resolve => {
+                $('choiceTitle').textContent = '\ud83d\udccf Measurements not entered';
+                $('choiceMessage').innerHTML = `<div style="font-size:12px;margin-bottom:10px">Why, and by when will the bride provide them? This goes on the contract.</div>
+                    <input type="text" class="form-input" id="mdReason" placeholder="Reason (e.g. bride sending measurements from home)" style="margin-bottom:8px">
+                    <input type="date" class="form-input" id="mdDue">`;
+                $('choiceInput').style.display = 'none';
+                $('choiceButtons').innerHTML = `<div style="display:flex;gap:10px"><button class="btn btn-secondary" style="flex:1;padding:12px" id="mdBack">Back</button><button class="btn btn-primary" style="flex:1;padding:12px" id="mdGo">Continue</button></div>`;
+                window._choiceReject = () => resolve(null);
+                $('mdBack').onclick = () => { closeModal('choice'); resolve(null); };
+                $('mdGo').onclick = () => {
+                    const reason = $('mdReason').value.trim(), dueBy = $('mdDue').value;
+                    if (!reason || !dueBy) { toast('Add a reason and a date', 'error'); return; }
+                    closeModal('choice'); resolve({ reason, dueBy });
+                };
+                openModal('choice');
+            });
+        }
+
         function yNext() {
             // Always capture what's on the current step before moving on, so going
             // forward never silently drops typed data (measurements, order notes, tax,
             // consultant/initials). Back/jump navigation already does this; do it here too.
             saveCurrentStepData();
             if (yStep === 1) {
+                // Made-to-order with no measurements: record why and by when the bride
+                // will provide them — this goes on the contract.
+                const m = currentOrder.measurements || {};
+                if (m.bust || m.waist || m.hip) {
+                    delete currentOrder.measurementsDeferred;
+                } else if (currentSaleType !== 'sample-sale' && !currentOrder.measurementsDeferred) {
+                    askMeasurementsDeferred().then(d => { if (d) { currentOrder.measurementsDeferred = d; yNext(); } });
+                    return;
+                }
                 // "Measured by" is a reminder, not a blocker — warn but allow proceeding.
                 if (!$('mTakenBy').value) {
                     toast('Tip: set who took the measurements when you get a chance', 'warning');
@@ -20868,6 +20904,46 @@ ${supersedesNote ? `<p style="font-size:14px;color:#555;line-height:1.6;margin:0
             }
         }
 
+        // Contract wording is versioned. New contracts use CONTRACT_VERSION; an order
+        // keeps the version it was signed under, so viewing, re-sending or editing a
+        // signed contract never changes the words the bride agreed to.
+        const CONTRACT_VERSION = 2;
+        function contractVersionOf(order) { return Number(order && order.ContractVersion) || 1; }
+        function wizardContractVersion() {
+            const o = currentOrder || {};
+            if (o._contractVersion) return o._contractVersion;
+            if (o._editingOrderId) {
+                const before = (data.orders || []).find(r => String(r.ID) === String(o._editingOrderId));
+                if (before && _contractIsSigned(before)) return contractVersionOf(before);
+            }
+            return CONTRACT_VERSION;
+        }
+        // --- version 2 clauses (Dec 2026) ---
+        function clauseForceMajeureMerged(h) {
+            return `<${h}>DELAYS AND FORCE MAJEURE</${h}>
+                <p>The Seller is not liable for delays in delivery or for non-delivery caused by events outside the Seller's reasonable control, including designer or supplier delays, labour disputes, shortages of materials or transportation, fires, accidents, or Acts of God. The Seller will notify the Customer within 7 days of learning of any such delay. If, because of such an event, the Goods cannot be delivered at all, the Seller will refund the amounts paid for the undelivered Goods.</p>`;
+        }
+        function clauseDeliveryEstimate(eta) {
+            if (!eta) return '';
+            return `<p><b>Estimated delivery:</b> The Seller estimates the Goods will be available for pickup at Estrelle Bridal on or about <b>${fmtDate(eta)}</b>. This date is based on the designer's production schedule and is an estimate; the Seller will keep the Customer informed of any change.</p>`;
+        }
+        function clauseRushFee(h, items) {
+            const rush = (items || []).some(i => i.type === 'fee' && /rush/i.test(i.name || ''));
+            if (!rush) return '';
+            return `<${h}>RUSH ORDER</${h}>
+                <p>The rush fee covers priority production and expedited handling requested from the designer. It secures an earlier production slot and does not guarantee a delivery date. The rush fee is not refundable if delivery is delayed for reasons outside the Seller's control.</p>`;
+        }
+        const CLAUSE_ALTERATIONS_SEPARATE = `<p>Alterations are not included in the purchase price. Any alterations are covered by a separate alterations agreement and fee.</p>`;
+        const CLAUSE_DYE_LOT = `<p>Colour may vary slightly from the store sample due to dye lot.</p>`;
+        // Made-to-order only: delivery estimate, alterations note, rush terms.
+        function clausesDeliveryV2(v, h, eta, items) {
+            return v >= 2 ? clauseDeliveryEstimate(eta) + CLAUSE_ALTERATIONS_SEPARATE + clauseRushFee(h, items) : '';
+        }
+        function clauseMeasurementsDeferred(d) {
+            if (!d || !(d.dueBy || d.reason)) return '';
+            return `<p><b>Measurements to be provided${d.dueBy ? ' by ' + fmtDate(d.dueBy) : ''}.</b>${d.reason ? ' Reason: ' + d.reason + '.' : ''} The Customer agrees to provide final measurements by this date; production and delivery timing depend on it.</p>`;
+        }
+
         // Size / Colour / Notes cells for a dress/accessory contract row. "As sampled"
         // colour is spelled out so the bride knows exactly what she is signing for.
         function contractItemCells(item) {
@@ -21026,6 +21102,7 @@ ${supersedesNote ? `<p style="font-size:14px;color:#555;line-height:1.6;margin:0
                 ${hstRows}
                 <tr><td colspan="5" style="text-align:right;font-weight:bold">TOTAL</td><td style="font-weight:bold">${money(total)}</td></tr></table>
                 ${$('oiDetails').value ? `<p><b>Important ordering details:</b> ${$('oiDetails').value}</p>` : ''}
+                ${wizardContractVersion() >= 2 && !(currentSaleType === 'sample-sale') ? CLAUSE_DYE_LOT : ''}
                 
                 ${currentSaleType !== 'sample-sale' ? `
                 <h3>MEASUREMENTS</h3>
@@ -21045,6 +21122,7 @@ ${supersedesNote ? `<p style="font-size:14px;color:#555;line-height:1.6;margin:0
                     ${customMeasRows}
                 </table>
                 ${o.measurements.notes ? `<p><b>Important measurement notes:</b> ${o.measurements.notes}</p>` : ''}
+                ${clauseMeasurementsDeferred(o.measurementsDeferred)}
                 ` : ''}
                 
                 ${currentSaleType === 'sample-sale' ? `
@@ -21063,11 +21141,13 @@ ${supersedesNote ? `<p style="font-size:14px;color:#555;line-height:1.6;margin:0
                 ` : `
                 <h3>PAYMENT TERMS</h3>
                 <p>The Customer agrees to make an initial deposit of at least 50% of the total purchase price upon placing the order, which is non-refundable.</p>
-                <p>The Seller will send a balance finalization request to the Buyer by the end of the production, and the Customer agrees to pay the remaining balance in full before shipment.</p>
+                <p>The Seller will send a balance finalization request to the ${wizardContractVersion() >= 2 ? 'Customer' : 'Buyer'} by the end of the production, and the Customer agrees to pay the remaining balance in full before shipment.</p>
                 
                 <h3>DELIVERY AND SHIPPING</h3>
                 <p>The delivery of the goods (hereinafter referred to as the "Delivery") will be at Estrelle Bridal.</p>
                 <p>The shipping method will be decided by the suppliers and Seller will be responsible for the costs of the shipment.</p>
+                
+                ${clausesDeliveryV2(wizardContractVersion(), 'h3', $('oiArrivalDate')?.value, o.items)}
                 
                 <h3>NO REFUNDS OR RETURNS</h3>
                 <p>The Customer acknowledges that the wedding dress is made-to-order or customized to their specifications. Therefore, NO returns or refunds will be accepted after the order has been confirmed and production has started.</p>
@@ -21083,8 +21163,8 @@ ${supersedesNote ? `<p style="font-size:14px;color:#555;line-height:1.6;margin:0
                 <p>The risk of loss or damage for the goods will be on the Seller until the goods pass upon delivery to the Customer or its designee.</p>
                 <p>The Title of the goods will also remain with the Seller until the goods pass upon delivery to the Customer or its designee.</p>
                 
-                <h3>DELAY OR FAILURE TO PERFORM AND FORCE MAJEURE</h3>
-                <p>Under no circumstances will the Seller be held liable to the Customer for any delay that may occur, non-delivery or an arising fault of this Agreement that may be due to any labour dispute, shortage in transportation, delay or shortage of materials to produce the Goods, fires, accidents, Acts of God, or any other causes outside Seller's control. The Seller will notify the Customer immediately upon realization that it will not be able to deliver the Goods as promised. Upon such notice, either Party may terminate this Agreement.</p>
+                ${wizardContractVersion() >= 2 ? clauseForceMajeureMerged('h3') : `<h3>DELAY OR FAILURE TO PERFORM AND FORCE MAJEURE</h3>
+                <p>Under no circumstances will the Seller be held liable to the Customer for any delay that may occur, non-delivery or an arising fault of this Agreement that may be due to any labour dispute, shortage in transportation, delay or shortage of materials to produce the Goods, fires, accidents, Acts of God, or any other causes outside Seller's control. The Seller will notify the Customer immediately upon realization that it will not be able to deliver the Goods as promised. Upon such notice, either Party may terminate this Agreement.</p>`}
                 
                 <h3>LIMITATION OF LIABILITY</h3>
                 <p>Under no circumstances will the Seller be liable for any indirect, special, consequential, or punitive damages (including lost profits) arising out of or relating to this Agreement or the transactions it contemplates (whether for breach of contract, tort, negligence, or other form of action).</p>
@@ -21095,8 +21175,8 @@ ${supersedesNote ? `<p style="font-size:14px;color:#555;line-height:1.6;margin:0
                 <h3>ENTIRE AGREEMENT</h3>
                 <p>This Agreement contains the entire agreement and understanding among the Parties hereto with respect to the subject matter hereof, and supersedes all prior agreements, understandings, inducements and conditions, express or implied, oral or written, of any nature whatsoever with respect to the subject matter hereof. The express terms hereof control and supersede any course of performance and/or usage of the trade inconsistent with any of the terms hereof.</p>
                 
-                <h3>FORCE MAJEURE</h3>
-                <p>The Seller will not be liable for delays in performance or for non-performance due to unforeseen circumstances or causes beyond the Seller's reasonable control.</p>
+                ${wizardContractVersion() >= 2 ? '' : `<h3>FORCE MAJEURE</h3>
+                <p>The Seller will not be liable for delays in performance or for non-performance due to unforeseen circumstances or causes beyond the Seller's reasonable control.</p>`}
             `;
         }
 
@@ -21400,6 +21480,7 @@ ${supersedesNote ? `<p style="font-size:14px;color:#555;line-height:1.6;margin:0
                     if (pick === 'resign') {
                         resignAfterSave = true;
                         o._supersedesDate = String(before.ESignedDate || before.SignatureTimestamp || '').split('T')[0];
+                        o._contractVersion = CONTRACT_VERSION;
                         o.signatureData = ''; o.initialSignature = ''; o.initials = null; o._capturedContractHtml = '';
                     }
                 }
@@ -21447,7 +21528,10 @@ ${supersedesNote ? `<p style="font-size:14px;color:#555;line-height:1.6;margin:0
                 ConsultantSignature: o.consultantSignatureData || '',
                 InitialSignature: o.initialSignature || '',
                 Initials: o.initials ? JSON.stringify(o.initials) : '',
-                SaleType: currentSaleType || 'made-to-order'
+                SaleType: currentSaleType || 'made-to-order',
+                ContractVersion: wizardContractVersion(),
+                MeasurementsDueBy: (o.measurementsDeferred || {}).dueBy || '',
+                MeasurementsDeferredReason: (o.measurementsDeferred || {}).reason || ''
             };
             try {
                 if (o._editingOrderId) {
@@ -21720,6 +21804,7 @@ p{margin:6px 0;}
                     <tr><td colspan="5" style="text-align:right;font-weight:bold">TOTAL</td><td style="font-weight:bold">${money(total)}</td></tr>
                 </table>
                 ${$('oiDetails').value ? `<p><b>Important ordering details:</b> ${$('oiDetails').value}</p>` : ''}
+                ${wizardContractVersion() >= 2 && !(isSample) ? CLAUSE_DYE_LOT : ''}
                 
                 ${isSample ? '' : `
                 <h2>MEASUREMENTS</h2>
@@ -21730,6 +21815,7 @@ p{margin:6px 0;}
                     ${otherRow}
                 </table>
                 ${o.measurements.notes ? `<p><b>Important measurement notes:</b> ${o.measurements.notes}</p>` : ''}
+                ${clauseMeasurementsDeferred(o.measurementsDeferred)}
                 `}
                 
                 ${isSample ? `
@@ -21748,11 +21834,13 @@ p{margin:6px 0;}
                 ` : `
                 <h2>PAYMENT TERMS</h2>
                 <p>The Customer agrees to make an initial deposit of at least 50% of the total purchase price upon placing the order, which is non-refundable.</p>
-                <p>The Seller will send a balance finalization request to the Buyer by the end of the production, and the Customer agrees to pay the remaining balance in full before shipment.</p>
+                <p>The Seller will send a balance finalization request to the ${wizardContractVersion() >= 2 ? 'Customer' : 'Buyer'} by the end of the production, and the Customer agrees to pay the remaining balance in full before shipment.</p>
                 
                 <h2>DELIVERY AND SHIPPING</h2>
                 <p>The delivery of the goods (hereinafter referred to as the "Delivery") will be at Estrelle Bridal.</p>
                 <p>The shipping method will be decided by the suppliers and Seller will be responsible for the costs of the shipment.</p>
+                
+                ${clausesDeliveryV2(wizardContractVersion(), 'h2', $('oiArrivalDate')?.value, o.items)}
                 
                 <h2>NO REFUNDS OR RETURNS</h2>
                 <p>The Customer acknowledges that the wedding dress is made-to-order or customized to their specifications. Therefore, NO returns or refunds will be accepted after the order has been confirmed and production has started.</p>
@@ -21768,8 +21856,8 @@ p{margin:6px 0;}
                 <p>The risk of loss or damage for the goods will be on the Seller until the goods pass upon delivery to the Customer or its designee.</p>
                 <p>The Title of the goods will also remain with the Seller until the goods pass upon delivery to the Customer or its designee.</p>
                 
-                <h2>DELAY OR FAILURE TO PERFORM AND FORCE MAJEURE</h2>
-                <p>Under no circumstances will the Seller be held liable to the Customer for any delay that may occur, non-delivery or an arising fault of this Agreement that may be due to any labour dispute, shortage in transportation, delay or shortage of materials to produce the Goods, fires, accidents, Acts of God, or any other causes outside Seller's control. The Seller will notify the Customer immediately upon realization that it will not be able to deliver the Goods as promised. Upon such notice, either Party may terminate this Agreement.</p>
+                ${wizardContractVersion() >= 2 ? clauseForceMajeureMerged('h2') : `<h2>DELAY OR FAILURE TO PERFORM AND FORCE MAJEURE</h2>
+                <p>Under no circumstances will the Seller be held liable to the Customer for any delay that may occur, non-delivery or an arising fault of this Agreement that may be due to any labour dispute, shortage in transportation, delay or shortage of materials to produce the Goods, fires, accidents, Acts of God, or any other causes outside Seller's control. The Seller will notify the Customer immediately upon realization that it will not be able to deliver the Goods as promised. Upon such notice, either Party may terminate this Agreement.</p>`}
                 
                 <h2>LIMITATION OF LIABILITY</h2>
                 <p>Under no circumstances will the Seller be liable for any indirect, special, consequential, or punitive damages (including lost profits) arising out of or relating to this Agreement or the transactions it contemplates (whether for breach of contract, tort, negligence, or other form of action).</p>
@@ -21780,8 +21868,8 @@ p{margin:6px 0;}
                 <h2>ENTIRE AGREEMENT</h2>
                 <p>This Agreement contains the entire agreement and understanding among the Parties hereto with respect to the subject matter hereof, and supersedes all prior agreements, understandings, inducements and conditions, express or implied, oral or written, of any nature whatsoever with respect to the subject matter hereof. The express terms hereof control and supersede any course of performance and/or usage of the trade inconsistent with any of the terms hereof.</p>
                 
-                <h2>FORCE MAJEURE</h2>
-                <p>The Seller will not be liable for delays in performance or for non-performance due to unforeseen circumstances or causes beyond the Seller's reasonable control.</p>
+                ${wizardContractVersion() >= 2 ? '' : `<h2>FORCE MAJEURE</h2>
+                <p>The Seller will not be liable for delays in performance or for non-performance due to unforeseen circumstances or causes beyond the Seller's reasonable control.</p>`}
                 
                 <h2>SIGNATURES</h2>
                 <div style="display:flex;gap:40px;margin-top:20px">
@@ -22028,6 +22116,7 @@ p{margin:6px 0;}
                     <tr><td colspan="5" style="text-align:right;font-weight:bold">TOTAL</td><td style="font-weight:bold">${money(total)}</td></tr>
                 </table>
                 ${orderDetails ? `<p><b>Important ordering details:</b> ${orderDetails}</p>` : ''}
+                ${wizardContractVersion() >= 2 && !(isSample) ? CLAUSE_DYE_LOT : ''}
                 
                 ${isSample ? '' : `
                 <h2>MEASUREMENTS</h2>
@@ -22038,6 +22127,7 @@ p{margin:6px 0;}
                     ${otherRow}
                 </table>
                 ${meas.notes ? `<p><b>Important measurement notes:</b> ${meas.notes}</p>` : ''}
+                ${clauseMeasurementsDeferred(o.measurementsDeferred)}
                 `}
                 
                 ${isSample ? `
@@ -22056,11 +22146,13 @@ p{margin:6px 0;}
                 ` : `
                 <h2>PAYMENT TERMS</h2>
                 <p>The Customer agrees to make an initial deposit of at least 50% of the total purchase price upon placing the order, which is non-refundable.</p>
-                <p>The Seller will send a balance finalization request to the Buyer by the end of the production, and the Customer agrees to pay the remaining balance in full before shipment.</p>
+                <p>The Seller will send a balance finalization request to the ${wizardContractVersion() >= 2 ? 'Customer' : 'Buyer'} by the end of the production, and the Customer agrees to pay the remaining balance in full before shipment.</p>
                 
                 <h2>DELIVERY AND SHIPPING</h2>
                 <p>The delivery of the goods (hereinafter referred to as the "Delivery") will be at Estrelle Bridal.</p>
                 <p>The shipping method will be decided by the suppliers and Seller will be responsible for the costs of the shipment.</p>
+                
+                ${clausesDeliveryV2(wizardContractVersion(), 'h2', $('oiArrivalDate')?.value, o.items)}
                 
                 <h2>NO REFUNDS OR RETURNS</h2>
                 <p>The Customer acknowledges that the wedding dress is made-to-order or customized to their specifications. Therefore, NO returns or refunds will be accepted after the order has been confirmed and production has started.</p>
@@ -22076,8 +22168,8 @@ p{margin:6px 0;}
                 <p>The risk of loss or damage for the goods will be on the Seller until the goods pass upon delivery to the Customer or its designee.</p>
                 <p>The Title of the goods will also remain with the Seller until the goods pass upon delivery to the Customer or its designee.</p>
                 
-                <h2>DELAY OR FAILURE TO PERFORM AND FORCE MAJEURE</h2>
-                <p>Under no circumstances will the Seller be held liable to the Customer for any delay that may occur, non-delivery or an arising fault of this Agreement that may be due to any labour dispute, shortage in transportation, delay or shortage of materials to produce the Goods, fires, accidents, Acts of God, or any other causes outside Seller's control. The Seller will notify the Customer immediately upon realization that it will not be able to deliver the Goods as promised. Upon such notice, either Party may terminate this Agreement.</p>
+                ${wizardContractVersion() >= 2 ? clauseForceMajeureMerged('h2') : `<h2>DELAY OR FAILURE TO PERFORM AND FORCE MAJEURE</h2>
+                <p>Under no circumstances will the Seller be held liable to the Customer for any delay that may occur, non-delivery or an arising fault of this Agreement that may be due to any labour dispute, shortage in transportation, delay or shortage of materials to produce the Goods, fires, accidents, Acts of God, or any other causes outside Seller's control. The Seller will notify the Customer immediately upon realization that it will not be able to deliver the Goods as promised. Upon such notice, either Party may terminate this Agreement.</p>`}
                 
                 <h2>LIMITATION OF LIABILITY</h2>
                 <p>Under no circumstances will the Seller be liable for any indirect, special, consequential, or punitive damages (including lost profits) arising out of or relating to this Agreement or the transactions it contemplates (whether for breach of contract, tort, negligence, or other form of action).</p>
@@ -22088,8 +22180,8 @@ p{margin:6px 0;}
                 <h2>ENTIRE AGREEMENT</h2>
                 <p>This Agreement contains the entire agreement and understanding among the Parties hereto with respect to the subject matter hereof, and supersedes all prior agreements, understandings, inducements and conditions, express or implied, oral or written, of any nature whatsoever with respect to the subject matter hereof. The express terms hereof control and supersede any course of performance and/or usage of the trade inconsistent with any of the terms hereof.</p>
                 
-                <h2>FORCE MAJEURE</h2>
-                <p>The Seller will not be liable for delays in performance or for non-performance due to unforeseen circumstances or causes beyond the Seller's reasonable control.</p>
+                ${wizardContractVersion() >= 2 ? '' : `<h2>FORCE MAJEURE</h2>
+                <p>The Seller will not be liable for delays in performance or for non-performance due to unforeseen circumstances or causes beyond the Seller's reasonable control.</p>`}
                 
                 <div style="margin-top:40px;page-break-inside:avoid;">
                     <div style="display:flex;justify-content:space-between;">
