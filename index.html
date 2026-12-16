@@ -9301,7 +9301,6 @@ body { font-family: 'Georgia', 'Times New Roman', serif; color: #1a1a1a; backgro
                     <tr><td colspan="5" style="text-align:right;font-weight:bold">TOTAL</td><td style="font-weight:bold">${money(total)}</td></tr>
                 </table>
                 ${order.Notes ? `<p><b>Important ordering details:</b> ${order.Notes}</p>` : ''}
-                ${contractVersionOf(order) >= 2 && !(isSample) ? CLAUSE_DYE_LOT : ''}
                 ${measurementsBlock}
                 ${paymentTermsBlock}
 
@@ -19975,6 +19974,18 @@ ${supersedesNote ? `<p style="font-size:14px;color:#555;line-height:1.6;margin:0
                     toast('Please add at least one item to the order', 'error');
                     return;
                 }
+                // Made-to-order: the contract's estimated delivery comes from the
+                // arrival date, so ask for it once (one tap to continue without).
+                if (currentSaleType !== 'sample-sale' && !$('oiArrivalDate')?.value && !currentOrder._etaSkipped) {
+                    appChoice('\ud83d\udcc5 Dress arrival date', 'No arrival date (ETA) entered. The contract shows it as the estimated delivery date.', [
+                        { label: 'Add date', style: 'primary', value: 'add' },
+                        { label: 'Continue without', style: 'secondary', value: 'skip' }
+                    ]).then(pick => {
+                        if (pick === 'skip') { currentOrder._etaSkipped = true; yNext(); }
+                        else { $('oiArrivalDate')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); $('oiArrivalDate')?.focus(); }
+                    });
+                    return;
+                }
             }
             if (yStep === 3) {
                 // Photos are optional - no validation needed
@@ -20925,7 +20936,7 @@ ${supersedesNote ? `<p style="font-size:14px;color:#555;line-height:1.6;margin:0
         }
         function clauseDeliveryEstimate(eta) {
             if (!eta) return '';
-            return `<p><b>Estimated delivery:</b> The Seller estimates the Goods will be available for pickup at Estrelle Bridal on or about <b>${fmtDate(eta)}</b>. This date is based on the designer's production schedule and is an estimate; the Seller will keep the Customer informed of any change.</p>`;
+            return `<p><b>Estimated delivery:</b> The Goods are expected to be available for pickup at Estrelle Bridal on or about <b>${fmtDate(eta)}</b>, subject to the Delays and Force Majeure clause below.</p>`;
         }
         function clauseRushFee(h, items) {
             const rush = (items || []).some(i => i.type === 'fee' && /rush/i.test(i.name || ''));
@@ -20934,10 +20945,11 @@ ${supersedesNote ? `<p style="font-size:14px;color:#555;line-height:1.6;margin:0
                 <p>The rush fee covers priority production and expedited handling requested from the designer. It secures an earlier production slot and does not guarantee a delivery date. The rush fee is not refundable if delivery is delayed for reasons outside the Seller's control.</p>`;
         }
         const CLAUSE_ALTERATIONS_SEPARATE = `<p>Alterations are not included in the purchase price. Any alterations are covered by a separate alterations agreement and fee.</p>`;
-        const CLAUSE_DYE_LOT = `<p>Colour may vary slightly from the store sample due to dye lot.</p>`;
+        function clauseDyeLot(h) { return `<${h}>COLOUR</${h}>
+                <p>Colour may vary slightly from the store sample due to dye lot.</p>`; }
         // Made-to-order only: delivery estimate, alterations note, rush terms.
         function clausesDeliveryV2(v, h, eta, items) {
-            return v >= 2 ? clauseDeliveryEstimate(eta) + CLAUSE_ALTERATIONS_SEPARATE + clauseRushFee(h, items) : '';
+            return v >= 2 ? clauseDeliveryEstimate(eta) + CLAUSE_ALTERATIONS_SEPARATE + clauseDyeLot(h) + clauseRushFee(h, items) : '';
         }
         function clauseMeasurementsDeferred(d) {
             if (!d || !(d.dueBy || d.reason)) return '';
@@ -21102,7 +21114,6 @@ ${supersedesNote ? `<p style="font-size:14px;color:#555;line-height:1.6;margin:0
                 ${hstRows}
                 <tr><td colspan="5" style="text-align:right;font-weight:bold">TOTAL</td><td style="font-weight:bold">${money(total)}</td></tr></table>
                 ${$('oiDetails').value ? `<p><b>Important ordering details:</b> ${$('oiDetails').value}</p>` : ''}
-                ${wizardContractVersion() >= 2 && !(currentSaleType === 'sample-sale') ? CLAUSE_DYE_LOT : ''}
                 
                 ${currentSaleType !== 'sample-sale' ? `
                 <h3>MEASUREMENTS</h3>
@@ -21804,7 +21815,6 @@ p{margin:6px 0;}
                     <tr><td colspan="5" style="text-align:right;font-weight:bold">TOTAL</td><td style="font-weight:bold">${money(total)}</td></tr>
                 </table>
                 ${$('oiDetails').value ? `<p><b>Important ordering details:</b> ${$('oiDetails').value}</p>` : ''}
-                ${wizardContractVersion() >= 2 && !(isSample) ? CLAUSE_DYE_LOT : ''}
                 
                 ${isSample ? '' : `
                 <h2>MEASUREMENTS</h2>
@@ -22116,7 +22126,6 @@ p{margin:6px 0;}
                     <tr><td colspan="5" style="text-align:right;font-weight:bold">TOTAL</td><td style="font-weight:bold">${money(total)}</td></tr>
                 </table>
                 ${orderDetails ? `<p><b>Important ordering details:</b> ${orderDetails}</p>` : ''}
-                ${wizardContractVersion() >= 2 && !(isSample) ? CLAUSE_DYE_LOT : ''}
                 
                 ${isSample ? '' : `
                 <h2>MEASUREMENTS</h2>
