@@ -9266,7 +9266,7 @@ body { font-family: 'Georgia', 'Times New Roman', serif; color: #1a1a1a; backgro
 
                 <h2>DELIVERY AND SHIPPING</h2>
                 <p>The delivery of the goods (hereinafter referred to as the "Delivery") will be at Estrelle Bridal.</p>
-                <p>The shipping method will be decided by the suppliers and Seller will be responsible for the costs of the shipment.</p>
+                ${contractVersionOf(order) >= 2 ? CLAUSE_SHIPPING_V2 : `<p>The shipping method will be decided by the suppliers and Seller will be responsible for the costs of the shipment.</p>`}
 
                 ${clausesDeliveryV2(contractVersionOf(order), 'h2', order.ArrivalDate, items)}
 
@@ -20945,6 +20945,7 @@ ${supersedesNote ? `<p style="font-size:14px;color:#555;line-height:1.6;margin:0
                 <p>The rush fee covers priority production and expedited handling requested from the designer. It secures an earlier production slot and does not guarantee a delivery date. The rush fee is not refundable if delivery is delayed for reasons outside the Seller's control.</p>`;
         }
         const CLAUSE_ALTERATIONS_SEPARATE = `<p>Alterations are not included in the purchase price. Any alterations are covered by a separate alterations agreement and fee.</p>`;
+        const CLAUSE_SHIPPING_V2 = `<p>The Seller arranges shipping of the Goods to Estrelle Bridal. Where a shipping fee is listed above, it covers the cost of shipping the Goods to Estrelle Bridal; any shipping cost above that amount is borne by the Seller.</p>`;
         function clauseDyeLot(h) { return `<${h}>COLOUR</${h}>
                 <p>Colour may vary slightly from the store sample due to dye lot.</p>`; }
         // Made-to-order only: delivery estimate, alterations note, rush terms.
@@ -21156,7 +21157,7 @@ ${supersedesNote ? `<p style="font-size:14px;color:#555;line-height:1.6;margin:0
                 
                 <h3>DELIVERY AND SHIPPING</h3>
                 <p>The delivery of the goods (hereinafter referred to as the "Delivery") will be at Estrelle Bridal.</p>
-                <p>The shipping method will be decided by the suppliers and Seller will be responsible for the costs of the shipment.</p>
+                ${wizardContractVersion() >= 2 ? CLAUSE_SHIPPING_V2 : `<p>The shipping method will be decided by the suppliers and Seller will be responsible for the costs of the shipment.</p>`}
                 
                 ${clausesDeliveryV2(wizardContractVersion(), 'h3', $('oiArrivalDate')?.value, o.items)}
                 
@@ -21848,7 +21849,7 @@ p{margin:6px 0;}
                 
                 <h2>DELIVERY AND SHIPPING</h2>
                 <p>The delivery of the goods (hereinafter referred to as the "Delivery") will be at Estrelle Bridal.</p>
-                <p>The shipping method will be decided by the suppliers and Seller will be responsible for the costs of the shipment.</p>
+                ${wizardContractVersion() >= 2 ? CLAUSE_SHIPPING_V2 : `<p>The shipping method will be decided by the suppliers and Seller will be responsible for the costs of the shipment.</p>`}
                 
                 ${clausesDeliveryV2(wizardContractVersion(), 'h2', $('oiArrivalDate')?.value, o.items)}
                 
@@ -22159,7 +22160,7 @@ p{margin:6px 0;}
                 
                 <h2>DELIVERY AND SHIPPING</h2>
                 <p>The delivery of the goods (hereinafter referred to as the "Delivery") will be at Estrelle Bridal.</p>
-                <p>The shipping method will be decided by the suppliers and Seller will be responsible for the costs of the shipment.</p>
+                ${wizardContractVersion() >= 2 ? CLAUSE_SHIPPING_V2 : `<p>The shipping method will be decided by the suppliers and Seller will be responsible for the costs of the shipment.</p>`}
                 
                 ${clausesDeliveryV2(wizardContractVersion(), 'h2', $('oiArrivalDate')?.value, o.items)}
                 
