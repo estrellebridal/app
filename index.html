@@ -17331,7 +17331,7 @@ The {storeName} Team`
             if (!order) { toast('Order not found', 'error'); return; }
             
             // Open Say Yes flow
-            sheSaidYes(false);
+            sheSaidYes(false, { editing: true });
             
             // Load order data into the flow after modal opens
             setTimeout(() => {
@@ -17602,6 +17602,18 @@ The {storeName} Team`
                 return;
             }
             if (!(await confirmESignOverwrite(order))) return;
+            // Another unsigned contract with a live link for the same bride: she could
+            // sign the wrong one. Offer to retire it before sending this link.
+            const others = order.ClientID ? unsignedContractsFor(order.ClientID, orderId).filter(o => o.ESignLinkSent) : [];
+            if (others.length) {
+                const pick = await appChoice('\u26a0 Another link is live', `This bride also has an unsigned contract with a live signing link (${describeContract(others[0])}). Delete it so she can only sign this one?`, [
+                    { label: '\ud83d\uddd1 Delete old & send', style: 'primary', value: 'delete' },
+                    { label: 'Send anyway', style: 'secondary', value: 'send' },
+                    { label: 'Cancel', style: 'secondary', value: 'cancel' }
+                ]);
+                if (pick === 'cancel') return;
+                if (pick === 'delete') { for (const o of others) await deleteRecord('Orders', o.ID); renderClientContracts(); toast('Old unsigned contract deleted', 'success'); }
+            }
             
             const client = order.ClientID ? getClient(order.ClientID) : null;
             const email = client?.Email || order.Email;
@@ -19088,7 +19100,36 @@ ${supersedesNote ? `<p style="font-size:14px;color:#555;line-height:1.6;margin:0
             updateYSteps();
         }
         
-        function sheSaidYes(autoLoadDraft = false) {
+        // Other unsigned contracts (with a stored contract or a live e-sign link) for
+        // a client. A second one is usually a duplicate whose old link stays live.
+        function unsignedContractsFor(clientId, excludeId) {
+            return (data.orders || []).filter(o => String(o.ClientID) === String(clientId) && String(o.ID) !== String(excludeId)
+                && !_contractIsSigned(o) && (o.ESignLinkSent || o.ContractHtml));
+        }
+        function describeContract(o) {
+            return `${fmtDate(o.OrderDate)} · ${o.Dress || o.Designer || getDressFromItems(o) || 'Order'} · ${money(parseFloat(o.Total) || parseFloat(o.Subtotal) || getOrderPreTax(o) || 0)}${o.ESignLinkSent ? ' · e-sign link sent' : ''}`;
+        }
+
+        function sheSaidYes(autoLoadDraft = false, opts = {}) {
+            // Starting a NEW contract while an unsigned one exists: ask first, so a
+            // correction becomes an edit instead of a duplicate with a second live link.
+            if (!autoLoadDraft && !opts.editing && !opts.skipGuard && currentClient) {
+                const open = unsignedContractsFor(currentClient.ID);
+                if (open.length) {
+                    const first = currentClient.FirstName || 'This bride';
+                    appChoice('\ud83d\udcc4 Unsigned contract exists', `${first} already has an unsigned contract (${describeContract(open[0])}). A second contract gives her a second signing link.`, [
+                        { label: '\u270f\ufe0f Edit that contract', style: 'primary', value: 'edit' },
+                        { label: 'Replace it (delete the unsigned one)', style: 'secondary', value: 'replace' },
+                        { label: 'Keep both (different dress)', style: 'secondary', value: 'both' },
+                        { label: 'Cancel', style: 'secondary', value: 'cancel' }
+                    ]).then(async pick => {
+                        if (pick === 'edit') editContract(open[0].ID);
+                        else if (pick === 'replace') { await deleteRecord('Orders', open[0].ID); renderClientContracts(); toast('Unsigned contract deleted — its link no longer works', 'success'); sheSaidYes(false, { skipGuard: true }); }
+                        else if (pick === 'both') sheSaidYes(false, { skipGuard: true });
+                    });
+                    return;
+                }
+            }
           try {
             yStep = 1;
             currentSaleType = 'made-to-order';
