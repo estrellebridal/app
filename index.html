@@ -9274,7 +9274,8 @@ body { font-family: 'Georgia', 'Times New Roman', serif; color: #1a1a1a; backgro
                 <p>The Customer acknowledges that the wedding dress is made-to-order or customized to their specifications. Therefore, NO returns or refunds will be accepted after the order has been confirmed and production has started.</p>
 
                 <h2>CANCELLATION OF ORDERS</h2>
-                <p>The Customer who cancels their sales contract are NOT entitled to a refund of ANY monies paid up to and including the cancellation date. The Customer is required to make full payment as per the original order agreement, even in the event of order cancellation, costs will still be incurred to the suppliers and to the Seller regardless of any circumstance.</p>`;
+                ${contractVersionOf(order) >= 2 ? `<p>The Customer who cancels their sales contract are NOT entitled to a refund of ANY monies paid up to and including the cancellation date. The Customer is required to make full payment as per the original order agreement, even in the event of order cancellation, costs will still be incurred to the suppliers and to the Seller except as required by law.</p>` : `<p>The Customer who cancels their sales contract are NOT entitled to a refund of ANY monies paid up to and including the cancellation date. The Customer is required to make full payment as per the original order agreement, even in the event of order cancellation, costs will still be incurred to the suppliers and to the Seller regardless of any circumstance.</p>`}
+                ${contractVersionOf(order) >= 2 ? clauseRefundsTermination('h2') : ''}`;
 
             return `
                 <h1 style="text-align:center;font-size:16px;">${heading}</h1>
@@ -20936,7 +20937,7 @@ ${supersedesNote ? `<p style="font-size:14px;color:#555;line-height:1.6;margin:0
         }
         function clauseDeliveryEstimate(eta) {
             if (!eta) return '';
-            return `<p><b>Estimated delivery:</b> The Goods are expected to be available for pickup at Estrelle Bridal on or about <b>${fmtDate(eta)}</b>, subject to the Delays and Force Majeure clause below.</p>`;
+            return `<p><b>Estimated delivery:</b> The Goods are expected to be available for pickup at Estrelle Bridal on or about <b>${fmtDate(eta)}</b>, subject to the Delays and Force Majeure clause below. If the Goods are delayed, the Seller will notify the Customer and propose a new estimated delivery date; once the Customer agrees in writing, that date replaces the original.</p>`;
         }
         function clauseRushFee(h, items) {
             const rush = (items || []).some(i => i.type === 'fee' && /rush/i.test(i.name || ''));
@@ -20946,6 +20947,10 @@ ${supersedesNote ? `<p style="font-size:14px;color:#555;line-height:1.6;margin:0
         }
         const CLAUSE_ALTERATIONS_SEPARATE = `<p>Alterations are not included in the purchase price. Any alterations are covered by a separate alterations agreement and fee.</p>`;
         const CLAUSE_SHIPPING_V2 = `<p>The Seller arranges shipping of the Goods to Estrelle Bridal. Where a shipping fee is listed above, it covers the cost of shipping the Goods to Estrelle Bridal; any shipping cost above that amount is borne by the Seller.</p>`;
+        function clauseRefundsTermination(h) {
+            return `<${h}>REFUNDS AND TERMINATION</${h}>
+                <p>A refund is available only where (a) the Goods cannot be delivered at all for reasons outside the Seller's control, in which case the Seller refunds the amounts paid for the undelivered Goods; or (b) the Goods delivered are not what was ordered (style, colour or ordered size), in which case the Seller will replace or correct them, or refund if that is not possible. The Seller may terminate this Contract if the balance is not paid when due; amounts paid are retained and the balance remains owed. No other refunds, returns or cancellations are accepted.</p>`;
+        }
         function clauseDyeLot(h) { return `<${h}>COLOUR</${h}>
                 <p>The colour of the Goods may differ slightly from the store sample, as samples have been tried on and worn over time.</p>`; }
         // Made-to-order only: delivery estimate, alterations note, rush terms.
@@ -21165,7 +21170,8 @@ ${supersedesNote ? `<p style="font-size:14px;color:#555;line-height:1.6;margin:0
                 <p>The Customer acknowledges that the wedding dress is made-to-order or customized to their specifications. Therefore, NO returns or refunds will be accepted after the order has been confirmed and production has started.</p>
                 
                 <h3>CANCELLATION OF ORDERS</h3>
-                <p>The Customer who cancels their sales contract are NOT entitled to a refund of ANY monies paid up to and including the cancellation date. The Customer is required to make full payment as per the original order agreement, even in the event of order cancellation, costs will still be incurred to the suppliers and to the Seller regardless of any circumstance.</p>
+                ${wizardContractVersion() >= 2 ? `<p>The Customer who cancels their sales contract are NOT entitled to a refund of ANY monies paid up to and including the cancellation date. The Customer is required to make full payment as per the original order agreement, even in the event of order cancellation, costs will still be incurred to the suppliers and to the Seller except as required by law.</p>` : `<p>The Customer who cancels their sales contract are NOT entitled to a refund of ANY monies paid up to and including the cancellation date. The Customer is required to make full payment as per the original order agreement, even in the event of order cancellation, costs will still be incurred to the suppliers and to the Seller regardless of any circumstance.</p>`}
+                ${wizardContractVersion() >= 2 ? clauseRefundsTermination('h3') : ''}
                 `}
                 
                 <h3>INSPECTION</h3>
@@ -21857,7 +21863,8 @@ p{margin:6px 0;}
                 <p>The Customer acknowledges that the wedding dress is made-to-order or customized to their specifications. Therefore, NO returns or refunds will be accepted after the order has been confirmed and production has started.</p>
                 
                 <h2>CANCELLATION OF ORDERS</h2>
-                <p>The Customer who cancels their sales contract are NOT entitled to a refund of ANY monies paid up to and including the cancellation date. The Customer is required to make full payment as per the original order agreement, even in the event of order cancellation, costs will still be incurred to the suppliers and to the Seller regardless of any circumstance.</p>
+                ${wizardContractVersion() >= 2 ? `<p>The Customer who cancels their sales contract are NOT entitled to a refund of ANY monies paid up to and including the cancellation date. The Customer is required to make full payment as per the original order agreement, even in the event of order cancellation, costs will still be incurred to the suppliers and to the Seller except as required by law.</p>` : `<p>The Customer who cancels their sales contract are NOT entitled to a refund of ANY monies paid up to and including the cancellation date. The Customer is required to make full payment as per the original order agreement, even in the event of order cancellation, costs will still be incurred to the suppliers and to the Seller regardless of any circumstance.</p>`}
+                ${wizardContractVersion() >= 2 ? clauseRefundsTermination('h2') : ''}
                 `}
                 
                 <h2>INSPECTION</h2>
@@ -22168,7 +22175,8 @@ p{margin:6px 0;}
                 <p>The Customer acknowledges that the wedding dress is made-to-order or customized to their specifications. Therefore, NO returns or refunds will be accepted after the order has been confirmed and production has started.</p>
                 
                 <h2>CANCELLATION OF ORDERS</h2>
-                <p>The Customer who cancels their sales contract are NOT entitled to a refund of ANY monies paid up to and including the cancellation date. The Customer is required to make full payment as per the original order agreement, even in the event of order cancellation, costs will still be incurred to the suppliers and to the Seller regardless of any circumstance.</p>
+                ${wizardContractVersion() >= 2 ? `<p>The Customer who cancels their sales contract are NOT entitled to a refund of ANY monies paid up to and including the cancellation date. The Customer is required to make full payment as per the original order agreement, even in the event of order cancellation, costs will still be incurred to the suppliers and to the Seller except as required by law.</p>` : `<p>The Customer who cancels their sales contract are NOT entitled to a refund of ANY monies paid up to and including the cancellation date. The Customer is required to make full payment as per the original order agreement, even in the event of order cancellation, costs will still be incurred to the suppliers and to the Seller regardless of any circumstance.</p>`}
+                ${wizardContractVersion() >= 2 ? clauseRefundsTermination('h2') : ''}
                 `}
                 
                 <h2>INSPECTION</h2>
