@@ -81,6 +81,7 @@ var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwqIDrN80TWbF0srEYW_4N
 var params = new URLSearchParams(window.location.search);
 var ID = params.get('id');
 var TOKEN = params.get('token');
+var KIND = params.get('kind') || '';
 function qs(id){return document.getElementById(id)}
 
 function showOverlay(title,msg,opts){opts=opts||{};qs('ov').classList.add('show');qs('ovspin').style.display=opts.spin?'block':'none';qs('ovcard').className='ocard'+(opts.err?' err':'');qs('ovtitle').innerHTML=(opts.icon?'<div class="'+(opts.icon==='check'?'chk':'envelope')+'">'+(opts.icon==='check'?'✓':'💌')+'</div>':'')+title;qs('ovtitle').style.color=opts.green?'#2e7d32':'#333';qs('ovmsg').textContent=msg||'';qs('ovcontact').style.display=opts.contact?'block':'none'}
@@ -116,11 +117,11 @@ function sub(){
   if(needsInit&&!initSigData){alert('Please add your initials: draw them in the Initials box, then tap “Apply to All Measurements”.');return}
   var b=qs('btn');b.disabled=true;b.textContent='Saving...';qs('mc').classList.add('ld');
   var sig=c.toDataURL('image/png');
-  fetch(SCRIPT_URL,{method:'POST',redirect:'follow',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'submitSign',orderId:ID,token:TOKEN,signatureData:sig,initialsJson:initSigData})})
+  fetch(SCRIPT_URL,{method:'POST',redirect:'follow',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'submitSign',orderId:ID,token:TOKEN,signatureData:sig,initialsJson:initSigData,kind:KIND})})
     .then(function(r){return r.json()})
     .then(function(res){
-      if(res&&res.success){showOverlay('Signed!','Thank you. Your signed contract is on file. You will receive a confirmation email shortly.',{icon:'check',green:true})}
-      else{b.disabled=false;b.textContent='Sign & Confirm';qs('mc').classList.remove('ld');alert((res&&res.error)?res.error:'Something went wrong. Please try again.')}
+      if(res&&res.success){showOverlay(KIND==='meas'?'Confirmed!':'Signed!',KIND==='meas'?'Thank you. Your measurements are confirmed and a copy will be emailed to you.':'Thank you. Your signed contract is on file. You will receive a confirmation email shortly.',{icon:'check',green:true})}
+      else{b.disabled=false;b.textContent=KIND==='meas'?'Confirm & Sign':'Sign & Confirm';qs('mc').classList.remove('ld');alert((res&&res.error)?res.error:'Something went wrong. Please try again.')}
     })
     .catch(function(){b.disabled=false;b.textContent='Sign & Confirm';qs('mc').classList.remove('ld');alert('Connection error. Please try again.')});
 }
@@ -128,13 +129,14 @@ function sub(){
 // ---- load contract data ----
 function boot(){
   if(!ID||!TOKEN){showOverlay('Hmm, something seems off','This link does not seem to be working. Please reach out and we will send you a fresh one.',{icon:'envelope',contact:true});return}
-  fetch(SCRIPT_URL+'?action=getSignData&id='+encodeURIComponent(ID)+'&token='+encodeURIComponent(TOKEN),{redirect:'follow'})
+  fetch(SCRIPT_URL+'?action=getSignData&id='+encodeURIComponent(ID)+'&token='+encodeURIComponent(TOKEN)+(KIND?'&kind='+encodeURIComponent(KIND):''),{redirect:'follow'})
     .then(function(r){return r.json()})
     .then(function(data){
       if(!data||!data.ok){showOverlay('Need a New Link?',(data&&data.error)?data.error:'This contract could not be found.',{icon:'envelope',contact:true});return}
-      if(data.alreadySigned){showOverlay('Already Signed','This contract has already been signed.'+(data.clientName?' Thank you, '+data.clientName.split(' ')[0]+'!':''),{icon:'check',green:true});return}
+      if(data.alreadySigned){showOverlay(KIND==='meas'?'Already Confirmed':'Already Signed',KIND==='meas'?'Your measurements have already been confirmed.':'This contract has already been signed.'+(data.clientName?' Thank you, '+data.clientName.split(' ')[0]+'!':''),{icon:'check',green:true});return}
       qs('hdrName').textContent=data.clientName||'';
       qs('contract').innerHTML=data.contractHtml||'';
+      if(KIND==='meas'){document.title='Confirm Your Measurements — Estrelle Bridal';var ih=document.querySelector('.intro');if(ih){ih.querySelector('.ic').textContent='📏';ih.querySelector('h2').textContent='Confirm Your Measurements';ih.querySelector('p').textContent='Please check your measurements and dress size below, then sign to confirm they are final. Your contract stays as signed.';}qs('btn').textContent='Confirm & Sign';var lg=document.querySelector('.legal');if(lg)lg.textContent='By signing, you confirm the measurements and size above are correct and final.';}
       qs('mc').style.display='block';qs('sb').style.display='block';
       hideOverlay();
       c=qs('sc');x=c.getContext('2d');w=qs('cw');

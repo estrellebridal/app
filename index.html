@@ -1937,7 +1937,7 @@
                     </div>
                     <div>
                         <div class="card" style="margin-bottom:12px">
-                            <div class="card-header"><h2 class="card-title">📏 Measurements</h2><button class="btn btn-sm btn-secondary" onclick="openAddMeasurementModal()">+ Add</button></div>
+                            <div class="card-header"><h2 class="card-title">📏 Measurements</h2><div style="display:flex;gap:6px"><button class="btn btn-sm btn-secondary" onclick="sendMeasurementsForConfirmation()" title="Bride e-signs a measurements & size amendment to her signed contract">✍️ Amend contract (e-sign)</button><button class="btn btn-sm btn-secondary" onclick="openAddMeasurementModal()">+ Add</button></div></div>
                             <div class="card-body" id="cMeasurements"></div>
                         </div>
                         <div class="card" id="contractsCard" style="margin-bottom:12px;display:none">
@@ -9073,7 +9073,9 @@ The Estrelle Bridal Team`;
                 rebuilt = eSigned && !!contractBody;
             }
             if (!contractBody) { toast('No contract data available for this order', 'error'); return; }
-            const rebuiltNotice = rebuilt ? `<div style="background:#fff4e5;border:1px solid #f0c27a;color:#7a4b00;padding:10px 14px;border-radius:8px;margin-bottom:16px;font-size:12px">Rebuilt from the order record \u2014 this is not the document the customer signed, so her signature is not shown. The signed PDF${order.DriveLink ? ` is <a href="${order.DriveLink}" target="_blank">in Drive</a>` : ' is in Drive'}.</div>` : '';
+            contractBody = withMeasAmendment(contractBody, order, false);
+            const pendingAmendment = (!order.MeasAddendumSignedAt && order.MeasAddendumSentAt) ? `<div style="background:#fff8e1;border:1px solid #f0c27a;color:#7a4b00;padding:8px 14px;border-radius:8px;margin-bottom:12px;font-size:12px">Measurements &amp; size amendment sent ${fmtDate(String(order.MeasAddendumSentAt).split('T')[0])} — not yet signed, so it is not part of this contract yet.</div>` : '';
+            const rebuiltNotice = (rebuilt ? `<div style="background:#fff4e5;border:1px solid #f0c27a;color:#7a4b00;padding:10px 14px;border-radius:8px;margin-bottom:16px;font-size:12px">Rebuilt from the order record \u2014 this is not the document the customer signed, so her signature is not shown. The signed PDF${order.DriveLink ? ` is <a href="${order.DriveLink}" target="_blank">in Drive</a>` : ' is in Drive'}.</div>` : '') + pendingAmendment;
             
             const clientName = order.ClientName || 'Client';
             const signDate = order.SignatureTimestamp ? new Date(order.SignatureTimestamp).toLocaleDateString() : (order.OrderDate ? fmtDate(order.OrderDate) : '');
@@ -9404,6 +9406,7 @@ body { font-family: 'Georgia', 'Times New Roman', serif; color: #1a1a1a; backgro
         function doResendContract(orderId, order, client, email, clientName, emailBody) {
             let contractHtml = order.ContractHtml;
             if (!contractHtml) contractHtml = regenerateContractFromOrder(order);
+            contractHtml = withMeasAmendment(contractHtml, order, true);
             if (!contractHtml) { toast('No contract found', 'error'); return; }
             
             toast('Sending contract to ' + email + '...', 'success');
@@ -17299,6 +17302,7 @@ The {storeName} Team`
                     primaryAction = `<button class="btn btn-sm btn-secondary" onclick="viewOrderDetails('${o.ID}')" style="font-size:10px;padding:4px 10px">📦 Order</button>
                         <button class="btn btn-sm btn-secondary" onclick="viewOrderContractById('${o.ID}')" style="font-size:10px;padding:4px 10px">📄 View Signed</button>
                         <button class="btn btn-sm btn-secondary" onclick="resendContractById('${o.ID}')" style="font-size:10px;padding:4px 10px">📧 Re-send</button>
+                        ${!o.MeasAddendumSignedAt ? `<button class="btn btn-sm btn-secondary" onclick="sendMeasurementsForConfirmation('${o.ID}')" style="font-size:10px;padding:4px 10px" title="Bride signs a short page confirming her measurements and dress size">📏 ${o.MeasAddendumSentAt ? 'Re-send amendment' : 'Amend measurements'}</button>` : ''}
                         <button class="btn btn-sm btn-secondary" onclick="sendForESign('${o.ID}')" style="font-size:10px;padding:4px 10px" title="Void the signature on file and send a new link to sign the current contract">✍️ New signature</button>
                         <button class="btn btn-sm btn-secondary" onclick="editContract('${o.ID}')" style="font-size:10px;padding:4px 10px">✏️ Edit</button>
                         <button class="btn btn-sm btn-secondary" onclick="deleteOrderFromContracts('${o.ID}')" style="font-size:10px;padding:4px 10px;color:#c00">🗑</button>`;
@@ -17318,6 +17322,7 @@ The {storeName} Team`
                     </div>
                     <div style="font-size:11px;color:var(--taupe)">${dress} · ${fmtDate(o.OrderDate)} · ${money(total)}${signedDate}</div>
                     ${statusNote}
+                    ${measAddendumStatusHtml(o)}
                     ${voidHistoryHtml(o)}
                     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
                         ${primaryAction}
@@ -17844,6 +17849,89 @@ ${supersedesNote ? `<p style="font-size:14px;color:#555;line-height:1.6;margin:0
             if (m.waistToFloor) e.push({ label: 'Waist to Floor', value: m.waistToFloor, unit });
             customs.filter(c => !isBust(c) && !isHip(c)).forEach(c => e.push({ label: c.name, value: c.value, unit: cu(c) }));
             return e;
+        }
+
+        // ---- Measurements & size confirmation (e-sign addendum) ----
+        // After a contract is signed, measurements that arrive later are confirmed by
+        // the bride on a short e-sign page. The contract is never edited; the signed
+        // confirmation PDF is filed next to it in Drive.
+        function measAddendumToken(orderId) { return generateSignToken(orderId + '-meas'); }
+        function signedOrdersFor(clientId) {
+            return (data.orders || []).filter(o => String(o.ClientID) === String(clientId) && _contractIsSigned(o));
+        }
+        function sendMeasurementsForConfirmation(orderId) {
+            if (!currentClient) return;
+            if (!currentClient.Email) { toast('This client has no email address. Add one first.', 'error'); return; }
+            const meas = getClientMeasurements().slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+            if (!meas.length) { toast('Add her measurements first (📏 + Add)', 'error'); return; }
+            const signed = signedOrdersFor(currentClient.ID);
+            if (!signed.length) { toast('No signed contract to attach this to', 'error'); return; }
+            let order = orderId ? signed.find(o => String(o.ID) === String(orderId)) : null;
+            if (!order && signed.length > 1) {
+                showChoiceDialog('Which contract?', 'Attach the measurement confirmation to:', signed.map(o => ({ label: describeContract(o), style: 'secondary', action: () => { closeModal('choice'); sendMeasurementsForConfirmation(o.ID); } })).concat([{ label: 'Cancel', style: 'secondary', action: () => closeModal('choice') }]));
+                return;
+            }
+            order = order || signed[0];
+            const m = meas[0];
+            let items = []; try { items = order.Items ? JSON.parse(order.Items) : []; } catch(e) {}
+            const dress = items.find(i => i.type === 'dress') || null;
+            const curSize = (dress && dress.size) || order.Size || '';
+            const esc = v => String(v == null ? '' : v).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+            $('choiceTitle').textContent = '📏 Amend contract: measurements & size';
+            $('choiceMessage').innerHTML = `<div style="text-align:left;font-size:12px">
+                <div style="color:var(--taupe);margin-bottom:8px">Contract: ${esc(describeContract(order))}${order.MeasAddendumSignedAt ? '<br><b style="color:#c62828">Already confirmed ' + fmtDate(String(order.MeasAddendumSignedAt).split('T')[0]) + ' — sending again replaces it.</b>' : ''}</div>
+                <label class="form-label" style="font-size:11px">Ordered dress size</label>
+                <input type="text" class="form-input" id="maSize" value="${esc(curSize)}" placeholder="e.g. UK8" style="margin-bottom:10px">
+                <div style="font-size:11px;margin-bottom:4px"><b>Measurements</b> · ${fmtDate(m.date)}${m.takenBy ? ' by ' + esc(m.takenBy) : ''}</div>
+                <div style="font-size:11px;color:#555;line-height:1.5">${measurementLines(m).map(esc).join(' · ')}</div>
+                <div style="font-size:10px;color:var(--taupe);margin-top:10px">She e-signs a one-page amendment listing these. Once signed it shows on her contract everywhere (View, Re-send, Drive); the original contract text is not altered.</div>
+            </div>`;
+            $('choiceInput').style.display = 'none';
+            $('choiceButtons').innerHTML = `<div style="display:flex;gap:10px"><button class="btn btn-secondary" style="flex:1;padding:12px" onclick="closeModal('choice')">Cancel</button><button class="btn btn-primary" style="flex:1;padding:12px" id="maSend">📤 Send</button></div>`;
+            $('maSend').onclick = () => doSendMeasAddendum(order.ID, m, ($('maSize').value || '').trim(), dress, items);
+            openModal('choice');
+        }
+        async function doSendMeasAddendum(orderId, m, size, dress, items) {
+            closeModal('choice');
+            const order = (data.orders || []).find(o => String(o.ID) === String(orderId));
+            if (!order) return;
+            const snapshot = { measurements: m, size: size, dress: (dress && dress.name) || order.Dress || '', designer: (dress && dress.designer) || order.Designer || '', sentAt: new Date().toISOString() };
+            const updates = { MeasAddendum: JSON.stringify(snapshot), MeasAddendumSentAt: snapshot.sentAt, MeasAddendumSignedAt: '', MeasAddendumSignature: '', MeasAddendumHtml: '', MeasAddendumDriveLink: '' };
+            // The size she confirms here is the ordered size, so it goes on the order
+            // too. No contract re-sign: this confirmation is her sign-off on it.
+            if (size && dress && dress.size !== size) {
+                dress.size = size;
+                updates.Items = JSON.stringify(items);
+                updates.Size = items.filter(i => i.type === 'dress' || i.type === 'accessory' || i.type === 'inhouse').map(i => i.size).filter(Boolean).join(', ');
+            }
+            const r = await updateRecord('Orders', orderId, updates);
+            if (!r || r.ok === false) { toast('Could not save — nothing sent', 'error'); return; }
+            toast('📧 Sending measurement confirmation to ' + currentClient.Email + '...', 'success');
+            api('POST', { action: 'sendESignEmail', orderId: orderId, token: measAddendumToken(orderId), brideEmail: currentClient.Email, brideName: `${currentClient.FirstName} ${currentClient.LastName}`, kind: 'meas' })
+                .then(() => { toast('✓ Amendment sent for e-sign', 'success'); renderClientContracts(); })
+                .catch(e => toast('Failed: ' + (e.message || e), 'error'));
+        }
+        // The signed amendment, formatted to travel with the contract. For PDFs it is
+        // inserted before the contract's SIGNATURES block (the PDF builder cuts
+        // everything from that heading on) with its own headings renamed so they
+        // survive that cut.
+        function measAmendmentHtml(order, forPdf) {
+            if (!order || !order.MeasAddendumSignedAt || !order.MeasAddendumHtml) return '';
+            let h = order.MeasAddendumHtml;
+            if (forPdf) h = h.replace(/<h2>SIGNATURES<\/h2>/g, '<h2>SIGNED</h2>').replace(/<b>Customer Signature:<\/b>/g, '<b>Signed by Customer:</b>').replace(/<b>Consultant Signature:<\/b>/g, '<b>Consultant:</b>');
+            return `<div style="page-break-before:always;margin-top:30px;border-top:2px solid #333;padding-top:12px"><p style="font-size:10px;color:#666;margin-bottom:8px">AMENDMENT TO THIS CONTRACT — signed ${fmtDate(String(order.MeasAddendumSignedAt).split('T')[0])}</p>${h}</div>`;
+        }
+        function withMeasAmendment(html, order, forPdf) {
+            const add = measAmendmentHtml(order, forPdf);
+            if (!add || !html) return html;
+            if (forPdf) { const i = html.search(/<h[23]>SIGNATURES<\/h[23]>/); if (i > -1) return html.slice(0, i) + add + html.slice(i); }
+            return html + add;
+        }
+        function measAddendumStatusHtml(o) {
+            if (o.MeasAddendumSignedAt) return `<div style="font-size:10px;color:#2e7d32;margin-top:4px">📏 Amendment signed: measurements &amp; size ${fmtDate(String(o.MeasAddendumSignedAt).split('T')[0])}${o.MeasAddendumDriveLink ? ` · <a href="${o.MeasAddendumDriveLink}" target="_blank">PDF</a>` : ''}</div>`;
+            if (o.MeasAddendumSentAt) return `<div style="font-size:10px;color:#856404;margin-top:4px">📏 Measurements amendment sent ${fmtDate(String(o.MeasAddendumSentAt).split('T')[0])} — waiting for her signature</div>`;
+            if (o.MeasurementsDueBy && _contractIsSigned(o)) return `<div style="font-size:10px;color:#c62828;margin-top:4px">📏 Measurements due ${fmtDate(o.MeasurementsDueBy)} — add them under Measurements, then 📏 Amend measurements</div>`;
+            return '';
         }
 
         // The measurement values as text lines (shared by copy + email-to-bride).
