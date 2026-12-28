@@ -6566,7 +6566,7 @@ Appointment: {{appointmentDate}} @{{appointmentTime}}
 
 WHAT TO EXPECT DURING YOUR BRIDAL CONSULTATION
 
-1. You're allowed up to 4 guests MAXIMUM
+1. You're allowed up to 3 guests MAXIMUM
 2. Shoes are not permitted in the private fitting rooms. We provide slippers and shoe covers for every guest
 3. We provide heels, spanx, and hair ties; we recommend wearing nude or white underwear
 4. We require a 48 hour notice for cancellations to ensure you get your full refund. Includes one rescheduling
@@ -6648,6 +6648,11 @@ We are at 18 Dupont St, Unit 1, Toronto, ON M5R 1V2 (just west of Avenue Road, a
 There is free 1-hour street parking directly in front of the boutique on Dupont Street. For appointments we recommend a nearby Green P lot: 251 Macpherson Ave (3-minute walk), 9 Bedford Rd at Bloor (10-minute walk, underground), or 35 Spadina Rd (10-minute walk, next to Spadina Station).
 By TTC: Dupont Station is an 11-minute walk and the Avenue Rd bus stops at our door.`;
                 let raw2 = localStorage.getItem(CONFIRM_TEMPLATE_KEY);
+                // Guest limit is now 3 (was 4) — fix any saved copy of that line too.
+                if (raw2 && /up to 4 guests MAXIMUM/i.test(raw2)) {
+                    const fixedGuests = raw2.replace(/up to 4 guests MAXIMUM/gi, 'up to 3 guests MAXIMUM');
+                    lsSet(CONFIRM_TEMPLATE_KEY, fixedGuests); raw2 = fixedGuests;
+                }
                 if (raw2 && /Yorkville Village building/.test(raw2)) {
                     let t2 = null;
                     try { t2 = JSON.parse(raw2); } catch (e) {}
