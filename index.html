@@ -6589,9 +6589,10 @@ Danielle Frankel $8,000- $18,000
 
 *Please note that most of our dresses are customizable*
 
-Parking:
-There is paid underground parking in the Yorkville Village building, look for the Wholefoods.
-We are located on the upper level of the mall, near the escalators and across from TNT Fashion.  
+Location & Parking:
+We are at 18 Dupont St, Unit 1, Toronto, ON M5R 1V2 (just west of Avenue Road, a 10-minute walk north of Yorkville Village).
+There is free 1-hour street parking directly in front of the boutique on Dupont Street. For appointments we recommend a nearby Green P lot: 251 Macpherson Ave (3-minute walk), 9 Bedford Rd at Bloor (10-minute walk, underground), or 35 Spadina Rd (10-minute walk, next to Spadina Station).
+By TTC: Dupont Station is an 11-minute walk and the Avenue Rd bus stops at our door.
 
 Please let me know if you have any questions at all or if I can provide any additional information to you prior to your consultation with us. 
 
@@ -6636,6 +6637,27 @@ The Estrelle Bridal Team`;
                     if (changed) lsSet(CONFIRM_TEMPLATE_KEY, JSON.stringify(t));
                 } else if (/Enaura/.test(raw)) {
                     lsSet(CONFIRM_TEMPLATE_KEY, raw.replace(/^(.*Enaura[^\n]*)$/m, m => m + '\n' + DF));
+                }
+            } catch (e) {}
+            // Dec 2026 move: replace the Yorkville parking paragraph in any saved template.
+            try {
+                const OLD_PARK_RE = /Parking:\s*\n?\s*There is paid underground parking in the Yorkville Village building[^]*?across from TNT Fashion\.\s*/;
+                const OLD_PARK_HTML_RE = /Parking:(?:\s|<br\s*\/?>|&nbsp;)*There is paid underground parking in the Yorkville Village building[^]*?across from TNT Fashion\.\s*/;
+                const NEW_PARK_TEXT = `Location & Parking:
+We are at 18 Dupont St, Unit 1, Toronto, ON M5R 1V2 (just west of Avenue Road, a 10-minute walk north of Yorkville Village).
+There is free 1-hour street parking directly in front of the boutique on Dupont Street. For appointments we recommend a nearby Green P lot: 251 Macpherson Ave (3-minute walk), 9 Bedford Rd at Bloor (10-minute walk, underground), or 35 Spadina Rd (10-minute walk, next to Spadina Station).
+By TTC: Dupont Station is an 11-minute walk and the Avenue Rd bus stops at our door.`;
+                let raw2 = localStorage.getItem(CONFIRM_TEMPLATE_KEY);
+                if (raw2 && /Yorkville Village building/.test(raw2)) {
+                    let t2 = null;
+                    try { t2 = JSON.parse(raw2); } catch (e) {}
+                    if (t2 && typeof t2 === 'object') {
+                        if (t2.text) t2.text = t2.text.replace(OLD_PARK_RE, NEW_PARK_TEXT + '\n');
+                        if (t2.html) t2.html = t2.html.replace(OLD_PARK_HTML_RE, NEW_PARK_TEXT.replace(/\n/g, '<br>') + '<br>');
+                        lsSet(CONFIRM_TEMPLATE_KEY, JSON.stringify(t2));
+                    } else {
+                        lsSet(CONFIRM_TEMPLATE_KEY, raw2.replace(OLD_PARK_RE, NEW_PARK_TEXT + '\n'));
+                    }
                 }
             } catch (e) {}
         })();
@@ -9114,7 +9136,7 @@ body { font-family: 'Georgia', 'Times New Roman', serif; color: #1a1a1a; backgro
     <button class="btn-close" onclick="window.close()">✕ Close</button>
 </div>
 <div class="contract">${rebuiltNotice}${contractBody}
-    <div class="watermark">Estrelle Bridal · 55 Avenue Road #201.5, Toronto · estrelle.com</div>
+    <div class="watermark">Estrelle Bridal · 18 Dupont St, Unit 1, Toronto · estrelle.com</div>
 </div>
 </body></html>`;
             
@@ -9292,7 +9314,7 @@ body { font-family: 'Georgia', 'Times New Roman', serif; color: #1a1a1a; backgro
                 </div>
                 
                 <h2>PARTIES</h2>
-                <p>This ${contractLabel} (hereinafter referred to as the "Contract") is entered into on <b>${orderDate}</b> (the "Effective Date"), by and between Estrelle Bridal (ESTR INC.) with an address of 55 Avenue Road, #201.5, Toronto, Canada, M5R 3L2 (hereinafter referred to as the "Seller"), and <b>${clientName}</b> (hereinafter referred to as the "Customer") (collectively referred to as the "Parties").</p>
+                <p>This ${contractLabel} (hereinafter referred to as the "Contract") is entered into on <b>${orderDate}</b> (the "Effective Date"), by and between Estrelle Bridal (ESTR INC.) with an address of ${contractVersionOf(order) >= 3 ? '18 Dupont St, Unit 1, Toronto, Canada, M5R 1V2' : '55 Avenue Road, #201.5, Toronto, Canada, M5R 3L2'} (hereinafter referred to as the "Seller"), and <b>${clientName}</b> (hereinafter referred to as the "Customer") (collectively referred to as the "Parties").</p>
                 
                 ${supersedesClause(priorSignedDateFor(order))}
                 <h2>GOODS AND PRICE</h2>
@@ -12499,7 +12521,7 @@ We wish you all the best on your big day! If there is anything you need from us 
 With love,
 
 Estrelle Bridal
-55 Avenue Road, Suite 201.5
+18 Dupont St, Unit 1
 Toronto, Ontario
 (647) 333-6582
 www.estrellebridal.com`;
@@ -12620,7 +12642,7 @@ If you have any questions or need to reschedule, please don't hesitate to contac
 Warm regards,
 
 Estrelle Bridal
-55 Avenue Road, Suite 201.5
+18 Dupont St, Unit 1
 Toronto, Ontario
 (647) 333-6582
 www.estrellebridal.com`;
@@ -17646,7 +17668,7 @@ ${supersedesNote ? `<p style="font-size:14px;color:#555;line-height:1.6;margin:0
 <p style="font-size:13px;color:#888;line-height:1.5;margin:0">If you have any questions, please don't hesitate to reach out.</p>
 <p style="font-size:14px;color:#555;margin:20px 0 0">Warmly,<br>The Estrelle Team</p>
 </div>
-<p style="text-align:center;color:#aaa;font-size:11px;margin-top:24px">Estrelle Bridal · 55 Avenue Road #201.5, Toronto · estrelle.com</p>
+<p style="text-align:center;color:#aaa;font-size:11px;margin-top:24px">Estrelle Bridal · 18 Dupont St, Unit 1, Toronto · estrelle.com</p>
 </div>`;
             
             const emailBodyPlain = 'Hi ' + firstName + ',\n\nThank you for choosing Estrelle Bridal! Please review and sign your contract using the link below:' + (supersedesNote ? '\n\n' + supersedesNote : '') + '\n\n' + signLink + '\n\nWarmly,\nThe Estrelle Team';
@@ -21048,7 +21070,7 @@ ${supersedesNote ? `<p style="font-size:14px;color:#555;line-height:1.6;margin:0
         // Contract wording is versioned. New contracts use CONTRACT_VERSION; an order
         // keeps the version it was signed under, so viewing, re-sending or editing a
         // signed contract never changes the words the bride agreed to.
-        const CONTRACT_VERSION = 2;
+        const CONTRACT_VERSION = 3;  // v3 (Dec 2026): new boutique address
         function contractVersionOf(order) { return Number(order && order.ContractVersion) || 1; }
         function wizardContractVersion() {
             const o = currentOrder || {};
@@ -21239,7 +21261,7 @@ ${supersedesNote ? `<p style="font-size:14px;color:#555;line-height:1.6;margin:0
                 </div>
                 
                 <h3>PARTIES</h3>
-                <p>This ${currentSaleType === 'sample-sale' ? 'Sample Sale Contract' : 'Sales Contract'} (hereinafter referred to as the "Contract") is entered into on <b>${fmtDate(today())}</b> (the "Effective Date"), by and between Estrelle Bridal (ESTR INC.) with an address of 55 Avenue Road, #201.5, Toronto, Canada, M5R 3L2 (hereinafter referred to as the "Seller"), and <b>${c.FirstName} ${c.LastName}</b> (hereinafter referred to as the "Customer") (collectively referred to as the "Parties").</p>
+                <p>This ${currentSaleType === 'sample-sale' ? 'Sample Sale Contract' : 'Sales Contract'} (hereinafter referred to as the "Contract") is entered into on <b>${fmtDate(today())}</b> (the "Effective Date"), by and between Estrelle Bridal (ESTR INC.) with an address of ${wizardContractVersion() >= 3 ? '18 Dupont St, Unit 1, Toronto, Canada, M5R 1V2' : '55 Avenue Road, #201.5, Toronto, Canada, M5R 3L2'} (hereinafter referred to as the "Seller"), and <b>${c.FirstName} ${c.LastName}</b> (hereinafter referred to as the "Customer") (collectively referred to as the "Parties").</p>
                 
                 ${supersedesClause(wizardPriorSignedDate())}
                 <h3>GOODS AND PRICE</h3>
@@ -21939,7 +21961,7 @@ p{margin:6px 0;}
                 </div>
                 
                 <h2>PARTIES</h2>
-                <p>This ${currentSaleType === 'sample-sale' ? 'Sample Sale Contract' : 'Sales Contract'} (hereinafter referred to as the "Contract") is entered into on <b>${fmtDate(today())}</b> (the "Effective Date"), by and between Estrelle Bridal (ESTR INC.) with an address of 55 Avenue Road, #201.5, Toronto, Canada, M5R 3L2 (hereinafter referred to as the "Seller"), and <b>${c.FirstName} ${c.LastName}</b> (hereinafter referred to as the "Customer") (collectively referred to as the "Parties").</p>
+                <p>This ${currentSaleType === 'sample-sale' ? 'Sample Sale Contract' : 'Sales Contract'} (hereinafter referred to as the "Contract") is entered into on <b>${fmtDate(today())}</b> (the "Effective Date"), by and between Estrelle Bridal (ESTR INC.) with an address of ${wizardContractVersion() >= 3 ? '18 Dupont St, Unit 1, Toronto, Canada, M5R 1V2' : '55 Avenue Road, #201.5, Toronto, Canada, M5R 3L2'} (hereinafter referred to as the "Seller"), and <b>${c.FirstName} ${c.LastName}</b> (hereinafter referred to as the "Customer") (collectively referred to as the "Parties").</p>
                 
                 ${supersedesClause(wizardPriorSignedDate())}
                 <h2>GOODS AND PRICE</h2>
@@ -22251,7 +22273,7 @@ p{margin:6px 0;}
                 </div>
                 
                 <h2>PARTIES</h2>
-                <p>This ${currentSaleType === 'sample-sale' ? 'Sample Sale Contract' : 'Sales Contract'} (hereinafter referred to as the "Contract") is entered into on <b>${fmtDate(contractDate)}</b> (the "Effective Date"), by and between Estrelle Bridal (ESTR INC.) with an address of 55 Avenue Road, #201.5, Toronto, Canada, M5R 3L2 (hereinafter referred to as the "Seller"), and <b>${c.FirstName} ${c.LastName}</b> (hereinafter referred to as the "Customer") (collectively referred to as the "Parties").</p>
+                <p>This ${currentSaleType === 'sample-sale' ? 'Sample Sale Contract' : 'Sales Contract'} (hereinafter referred to as the "Contract") is entered into on <b>${fmtDate(contractDate)}</b> (the "Effective Date"), by and between Estrelle Bridal (ESTR INC.) with an address of ${wizardContractVersion() >= 3 ? '18 Dupont St, Unit 1, Toronto, Canada, M5R 1V2' : '55 Avenue Road, #201.5, Toronto, Canada, M5R 3L2'} (hereinafter referred to as the "Seller"), and <b>${c.FirstName} ${c.LastName}</b> (hereinafter referred to as the "Customer") (collectively referred to as the "Parties").</p>
                 
                 ${supersedesClause(wizardPriorSignedDate())}
                 <h2>GOODS AND PRICE</h2>
@@ -22539,7 +22561,7 @@ We would greatly appreciate it if you could take a moment to share your experien
 
 Warmly,
 The Estrelle Team
-55 Avenue Road, Suite 201.5
+18 Dupont St, Unit 1
 Toronto, Ontario
 (647) 333-6582
 www.estrellebridal.com`;
@@ -23019,7 +23041,7 @@ www.estrellebridal.com`;
                         <p style="font-size:10px">${consultantName}</p>
                     </div>
                 </div>
-                <div style="text-align:center;font-size:9px;color:#999;margin-top:40px">Estrelle Bridal — 55 Avenue Road #201.5, Toronto — estrellebridal.com</div>
+                <div style="text-align:center;font-size:9px;color:#999;margin-top:40px">Estrelle Bridal — 18 Dupont St, Unit 1, Toronto — estrellebridal.com</div>
             </body></html>`);
             win.document.close();
         }
@@ -23130,7 +23152,7 @@ www.estrellebridal.com`;
                 </div>
                 
                 <h2 style="font-size:13px;border-bottom:1px solid #ccc;padding-bottom:4px">PARTIES</h2>
-                <p>This Alteration Contract is entered into on <b>${fmtDate(today())}</b> by and between Estrelle Bridal (ESTR INC.) with an address of 55 Avenue Road, #201.5, Toronto, Canada, M5R 3L2 (the "Seller"), and <b>${c.FirstName} ${c.LastName}</b> (the "Customer").</p>
+                <p>This Alteration Contract is entered into on <b>${fmtDate(today())}</b> by and between Estrelle Bridal (ESTR INC.) with an address of 18 Dupont St, Unit 1, Toronto, Canada, M5R 1V2 (the "Seller"), and <b>${c.FirstName} ${c.LastName}</b> (the "Customer").</p>
                 
                 <h2 style="font-size:13px;border-bottom:1px solid #ccc;padding-bottom:4px">ALTERATION WORK</h2>
                 <p>The following alteration services will be performed on the Customer's wedding dress:</p>
@@ -23235,7 +23257,7 @@ www.estrellebridal.com`;
                 brideEmail: c.Email,
                 consultantName: consultantName,
                 subject: 'Your Alteration Contract — Estrelle Bridal',
-                body: `Hi ${c.FirstName},\n\nThank you for your fitting appointment at Estrelle Bridal. Attached is your alteration contract for your records.\n\nIf you have any questions, feel free to reach out.\n\nWarmly,\nThe Estrelle Team\n55 Avenue Road, Suite 201.5\nToronto, Ontario\n(647) 333-6582\nwww.estrellebridal.com`,
+                body: `Hi ${c.FirstName},\n\nThank you for your fitting appointment at Estrelle Bridal. Attached is your alteration contract for your records.\n\nIf you have any questions, feel free to reach out.\n\nWarmly,\nThe Estrelle Team\n18 Dupont St, Unit 1\nToronto, Ontario\n(647) 333-6582\nwww.estrellebridal.com`,
                 contractHtml: contractHtml,
                 signatureData: custSig,
                 consultantSignatureData: consultSig,
