@@ -4525,15 +4525,32 @@ Tip: Click the tags below to insert dynamic fields that auto-fill with client da
             }
             throw lastErr;
         }
+        // Load a whole table. Supabase returns at most 1000 rows per request and drops
+        // the rest silently, so read page after page until one comes back empty. Each page starts
+        // after the last id seen (not at an offset), so a record added or deleted while
+        // loading can't make another one get skipped or repeated.
+        async function _fetchAllRows(table) {
+            const rows = [];
+            let last = null;
+            for (;;) {
+                const res = await fetch(SUPABASE_URL + '/rest/v1/' + table + '?select=*&order=id.asc&limit=1000' +
+                    (last === null ? '' : '&id=gt.' + encodeURIComponent(last)), { headers: sbHead() });
+                if (!res.ok) throw _httpErr(res.status, table);
+                const page = await res.json();
+                if (!page.length) break;
+                for (const row of page) rows.push(row);
+                last = page[page.length - 1].id;
+            }
+            // ids sort as text on the server; put records back in creation order.
+            return rows.sort((a, b) => String(a.id).localeCompare(String(b.id), 'en', { numeric: true }));
+        }
         async function _apiOnce(method, body = null) {
             setSync('● Syncing...', 'syncing');
             if (method === 'GET' || !body) {
                 const tables = Object.values(TABLES);
                 const out = {};
                 await Promise.all(tables.map(async (t) => {
-                    const res = await fetch(SUPABASE_URL + '/rest/v1/' + t + '?select=*', { headers: sbHead() });
-                    if (!res.ok) throw _httpErr(res.status, t);
-                    out[t] = (await res.json()).map(row => Object.assign({}, row.data, { ID: row.id }));
+                    out[t] = (await _fetchAllRows(t)).map(row => Object.assign({}, row.data, { ID: row.id }));
                 }));
                 setSync('● Synced ' + new Date().toLocaleTimeString(), '');
                 return out;
